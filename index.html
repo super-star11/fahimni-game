@@ -397,9 +397,6 @@
       requestAnimationFrame(updateCounter);
     }
 
-    // =========================================================================
-    // 5. ربط صور الميمات المرفوعة بصيغة meme:رقم-رقم.jpeg
-    // =========================================================================
     function getMemeImageHtml(percentage) {
       let prefix = '0';
       let maxOptions = 3;
@@ -418,4 +415,589 @@
         maxOptions = 2;
       } else if (percentage <= 85) {
         prefix = '67';
-        maxOptions
+        maxOptions = 2;
+      } else {
+        prefix = '100';
+        maxOptions = 2;
+      }
+
+      const randomNum = Math.floor(Math.random() * maxOptions) + 1;
+      const fileName = `meme:${prefix}-${randomNum}.jpeg`;
+
+      return `
+        <div class="relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xs">
+          <img
+            src="${fileName}"
+            alt="ميم النتيجة"
+            class="w-full h-auto max-h-64 object-contain mx-auto block"
+          />
+        </div>
+      `;
+    }
+
+    function calculateResults() {
+      let correctCount = 0;
+      const total = state.quizQuestions.length;
+
+      state.quizQuestions.forEach((q, idx) => {
+        if (state.p1Answers[idx] === state.p2Answers[idx]) {
+          correctCount++;
+        }
+      });
+
+      const percentage = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+      let rankTitle = '';
+      let rankEmoji = '';
+      let comment = '';
+      let pillClass = '';
+      let strokeColor = '#0f172a';
+      let memeBadge = '';
+      let memeTopText = '';
+      let memeBottomText = '';
+
+      if (percentage <= 20) {
+        rankTitle = 'غريب من كوكب ثاني';
+        rankEmoji = '🛸';
+        comment = 'هل أنت متأكد إنكم تعرفون بعض من قبل ولا توكم متقابلين عند الإشارة؟';
+        pillClass = 'bg-rose-600 text-white';
+        strokeColor = '#e11d48';
+        memeBadge = 'ميم: نظرة "حضرتك مين؟" 🤨';
+        memeTopText = 'لما أشوف إجاباتك عني وحدة ورا الثانية:';
+        memeBottomText = '«عفواً أخوي.. إحنا نعرف بعض من وين بالضبط؟»';
+      } else if (percentage <= 40) {
+        rankTitle = 'تخبّص بثقة';
+        rankEmoji = '🎲';
+        comment = 'واضح إنك داخل الاختبار على مبدأ "حجرة ورقة مقص" وحظ نصيب!';
+        pillClass = 'bg-amber-600 text-white';
+        strokeColor = '#d97706';
+        memeBadge = 'ميم: الوضع طبيعي وكل شي يحترق 🔥';
+        memeTopText = 'كل تخميناتك راحت في داهية بس أنا:';
+        memeBottomText = '«عادي عادي.. أهم شي المشاركة والثقة بالنفس»';
+      } else if (percentage <= 60) {
+        rankTitle = 'نص ونص.. تمشي الحال';
+        rankEmoji = '🌓';
+        comment = 'تعرف القشور والأساسيات، بس في تفاصيل يومية مهمة طارت منك!';
+        pillClass = 'bg-slate-800 text-white';
+        strokeColor = '#1e293b';
+        memeBadge = 'ميم: وضع التعادل 50/50 👀';
+        memeTopText = 'نص الإجابات صح ونصها تأليف من كيسك:';
+        memeBottomText = '«كأننا نعرف بعض.. بس من بعيد لبعيد!»';
+      } else if (percentage <= 85) {
+        rankTitle = 'فاهمني صح والله';
+        rankEmoji = '📡';
+        comment = 'قريب جداً من الجو! أغلب توقعاتك في محلها وما يفوتك الكثير.';
+        pillClass = 'bg-teal-700 text-white';
+        strokeColor = '#0f766e';
+        memeBadge = 'ميم: قاري الجو صح 😎';
+        memeTopText = 'لما تضبط أغلب الاختيارات بدون تفكير:';
+        memeBottomText = '«إيه كذا الشغل.. قاري المزاج صح ومركز!»';
+      } else {
+        rankTitle = 'توأم روحي ونسخة طبق الأصل';
+        rankEmoji = '🧬';
+        comment = 'نسبة خطيرة! كأنك عايش معي في نفس البيت وحافظ كل تفاصيل يومي!';
+        pillClass = 'bg-slate-900 text-white';
+        strokeColor = '#0f172a';
+        memeBadge = 'ميم: العقل الكوني المتفجر 🤯';
+        memeTopText = 'كيف عرفت كل هالتفاصيل الدقيقة بدون غلطة؟!';
+        memeBottomText = '«حاط كاميرا مراقبة في غرفتي ولا إحنا شخص واحد؟»';
+      }
+
+      const memeSvgHtml = getMemeImageHtml(percentage);
+
+      return {
+        correctCount,
+        total,
+        percentage,
+        rankTitle,
+        rankEmoji,
+        comment,
+        pillClass,
+        strokeColor,
+        memeBadge,
+        memeTopText,
+        memeBottomText,
+        memeSvgHtml
+      };
+    }
+
+    function render() {
+      const container = document.getElementById('appContainer');
+      const modeBadge = document.getElementById('modeBadge');
+      if (!container || !modeBadge) return;
+
+      if (state.screen === 'welcome') {
+        modeBadge.classList.add('hidden');
+        container.innerHTML = renderWelcomeScreen();
+      } else if (state.screen === 'p1_quiz') {
+        modeBadge.classList.remove('hidden');
+        modeBadge.textContent = `دور ${state.p1Name} ✍️`;
+        container.innerHTML = renderQuizScreen(1);
+      } else if (state.screen === 'share') {
+        modeBadge.classList.remove('hidden');
+        modeBadge.textContent = 'الرابط جاهز 🔗';
+        container.innerHTML = renderShareScreen();
+      } else if (state.screen === 'p2_intro') {
+        modeBadge.classList.remove('hidden');
+        modeBadge.textContent = `تحدي من ${state.p1Name} 🔥`;
+        container.innerHTML = renderPlayer2IntroScreen();
+      } else if (state.screen === 'p2_quiz') {
+        modeBadge.classList.remove('hidden');
+        modeBadge.textContent = `تخمين ${state.p2Name} 🤔`;
+        container.innerHTML = renderQuizScreen(2);
+      } else if (state.screen === 'results') {
+        modeBadge.classList.remove('hidden');
+        modeBadge.textContent = 'النتيجة النهائية 🏆';
+        container.innerHTML = renderResultsScreen();
+      }
+    }
+
+    function renderWelcomeScreen() {
+      return `
+        <div class="animate-pop bg-[#f8fafc] border border-[#e2e8f0] rounded-3xl p-6 sm:p-8 shadow-2xs">
+          <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#e2e8f0] text-slate-800 text-xs sm:text-sm font-extrabold mb-4 shadow-2xs">
+              <span>تحدي سريع خفيف</span>
+              <span class="animate-float text-lg leading-none">😏</span>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-black text-[#0f172a] mb-2.5 leading-snug">
+              بنشوف تعرفني ولا تحتك ومسوي فاهمني؟
+            </h2>
+
+            <p class="text-slate-600 text-sm sm:text-base font-medium leading-relaxed">
+              جاوب على هالاسئلة وبنكتشف انت فاهمني ولا تخبص
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 mb-6 text-center">
+            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-3">
+              <div class="w-7 h-7 mx-auto mb-1.5 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center">1</div>
+              <div class="text-xs font-extrabold text-slate-800">جاوب عن نفسك</div>
+            </div>
+            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-3">
+              <div class="w-7 h-7 mx-auto mb-1.5 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center">2</div>
+              <div class="text-xs font-extrabold text-slate-800">أرسل الرابط</div>
+            </div>
+            <div class="bg-white border border-[#e2e8f0] rounded-2xl p-3">
+              <div class="w-7 h-7 mx-auto mb-1.5 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center">3</div>
+              <div class="text-xs font-extrabold text-slate-800">اكشف النسبة</div>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <label for="p1NameInput" class="block text-sm font-extrabold text-slate-800 mb-2">
+              اكتب اسمك أو لقبك في القروب:
+            </label>
+            <input
+              id="p1NameInput"
+              type="text"
+              maxlength="24"
+              value="${escapeHtml(state.p1Name)}"
+              placeholder="مثال: سارة، عزوز، أبو فهد..."
+              onkeydown="if(event.key==='Enter') startPlayer1Quiz()"
+              class="w-full px-4 py-3.5 rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition text-base font-bold"
+            />
+          </div>
+
+          <button
+            type="button"
+            onclick="startPlayer1Quiz()"
+            class="w-full py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-lg transition-all active:scale-[0.99] flex items-center justify-center gap-2 shadow-xs"
+          >
+            <span>ابدأ التحدي الآن ←</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderQuizScreen(playerNum) {
+      const q = state.quizQuestions[state.currentIndex];
+      const total = state.quizQuestions.length;
+      const progress = Math.round(((state.currentIndex + 1) / total) * 100);
+      const isP1 = playerNum === 1;
+      const chosenIdx = isP1
+        ? state.p1Answers[state.currentIndex]
+        : state.p2Answers[state.currentIndex];
+
+      return `
+        <div class="animate-pop bg-[#f8fafc] border border-[#e2e8f0] rounded-3xl p-5 sm:p-7 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <span class="text-xs sm:text-sm font-extrabold text-slate-800">
+              السؤال ${state.currentIndex + 1} من ${total}
+            </span>
+
+            ${isP1 ? `
+              <button
+                type="button"
+                onclick="swapCurrentQuestion()"
+                class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-[#e2e8f0] text-xs font-extrabold text-slate-700 transition active:scale-95 flex items-center gap-1"
+              >
+                <span>بدّل السؤال ↻</span>
+              </button>
+            ` : `
+              <span class="px-2.5 py-1 rounded-full bg-white border border-[#e2e8f0] text-xs font-bold text-slate-600">
+                دور التخمين 🎯
+              </span>
+            `}
+          </div>
+
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-5">
+            <div
+              class="h-full rounded-full ${isP1 ? 'bg-slate-900' : 'bg-teal-600'} transition-all duration-300"
+              style="width: ${progress}%"
+            ></div>
+          </div>
+
+          <div class="text-xs font-bold text-slate-500 mb-1.5">
+            ${isP1
+              ? 'اختر الإجابة اللي تمثّلك فعلاً:'
+              : `وش تتوقع اختار <span class="text-slate-900 font-black underline">${escapeHtml(state.p1Name)}</span>؟`
+            }
+          </div>
+
+          <h3 class="text-lg sm:text-xl font-black text-slate-900 leading-snug mb-5">
+            ${q.text}
+          </h3>
+
+          <div class="space-y-3">
+            ${q.options.map((opt, idx) => {
+              const isSelected = chosenIdx === idx;
+              return `
+                <button
+                  type="button"
+                  onclick="selectAnswer(${playerNum}, ${idx})"
+                  class="w-full text-right p-4 rounded-2xl border transition-all active:scale-[0.99] flex items-center gap-3.5 group ${
+                    isSelected
+                      ? 'bg-slate-900 border-slate-900 text-white shadow-2xs'
+                      : 'bg-white hover:bg-slate-100/80 border-[#e2e8f0] hover:border-slate-400 text-slate-800'
+                  }"
+                >
+                  <span class="w-8 h-8 shrink-0 rounded-xl flex items-center justify-center font-black text-sm transition-colors ${
+                    isSelected
+                      ? 'bg-white text-slate-900'
+                      : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
+                  }">
+                    ${OPTION_LETTERS[idx]}
+                  </span>
+                  <span class="text-sm sm:text-base font-bold leading-snug">
+                    ${opt}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-[#e2e8f0] flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onclick="goBackQuiz(${playerNum})"
+              class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-[#e2e8f0] text-xs font-extrabold text-slate-700 transition"
+            >
+              → السابق
+            </button>
+
+            <button
+              type="button"
+              onclick="advanceQuiz(${playerNum})"
+              class="px-5 py-2.5 rounded-xl ${
+                chosenIdx !== undefined && chosenIdx !== null
+                  ? 'bg-slate-900 text-white hover:bg-slate-800'
+                  : 'bg-slate-200 text-slate-500'
+              } text-xs font-extrabold transition"
+            >
+              ${state.currentIndex === total - 1 ? 'إنهاء وعرض النتيجة ←' : 'التالي ←'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderShareScreen() {
+      const whatsappMsg = encodeURIComponent(
+        `بنشوف تعرفني ولا تحتك ومسوي فاهمني؟ 😏🔥\n` +
+        `تحدي جديد من *${state.p1Name}* في لعبة (فاهمني ولا تخبّص؟):\n` +
+        `${state.shareUrl}`
+      );
+
+      return `
+        <div class="animate-pop bg-[#f8fafc] border border-[#e2e8f0] rounded-3xl p-6 sm:p-8 text-center shadow-2xs">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-900 text-white text-2xl mb-4">
+            🔗
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">
+            كفو يا ${escapeHtml(state.p1Name)}! رابطك جاهز
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base mb-6 leading-relaxed">
+            أرسل الرابط لصديقك أو لقروب الواتساب، وخلّنا نشوف كم يجيب في اختبار معرفتك!
+          </p>
+
+          <div class="bg-white border border-slate-300 rounded-2xl p-2.5 mb-4 flex items-center justify-between gap-2">
+            <input
+              type="text"
+              readonly
+              value="${state.shareUrl}"
+              class="w-full bg-transparent text-xs text-slate-600 focus:outline-none select-all text-left truncate px-2"
+            />
+            <button
+              type="button"
+              onclick="copyTextFallback(state.shareUrl, 'تم نسخ الرابط! أرسله لصديقك الحين')"
+              class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs transition active:scale-95"
+            >
+              نسخ الرابط
+            </button>
+          </div>
+
+          <div class="space-y-3 mb-6">
+            <a
+              href="https://wa.me/?text=${whatsappMsg}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base transition flex items-center justify-center gap-2 shadow-2xs"
+            >
+              <span>مشاركة عبر واتساب</span>
+            </a>
+          </div>
+
+          <div class="pt-5 border-t border-[#e2e8f0]">
+            <p class="text-xs text-slate-500 font-medium mb-3">
+              تبي تختبر تجربة صديقك الحين في نفس الصفحة أو تعطيه الجوال يجاوب مباشرة؟
+            </p>
+            <button
+              type="button"
+              onclick="enterPlayer2Mode()"
+              class="w-full py-3.5 rounded-2xl bg-white hover:bg-slate-100 border-2 border-slate-900 text-slate-900 font-black text-sm sm:text-base transition active:scale-[0.99]"
+            >
+              معاينة دور الصديق
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlayer2IntroScreen() {
+      return `
+        <div class="animate-pop bg-[#f8fafc] border border-[#e2e8f0] rounded-3xl p-6 sm:p-8 text-center shadow-2xs">
+          <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-white border border-[#e2e8f0] text-slate-800 text-xs font-extrabold mb-4">
+            <span>تحدي سريع خفيف 🔥</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2.5 leading-snug">
+            تحدي <span class="underline decoration-slate-900">${escapeHtml(state.p1Name)}</span>: نشوف تعرفه ولا تخبّص!
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base mb-6 leading-relaxed">
+            قدامك <span class="font-extrabold text-slate-900">${state.quizQuestions.length} أسئلة</span> جاوب عليها ${escapeHtml(state.p1Name)}.. دورك الحين تخمّن إجاباته!
+          </p>
+
+          <div class="text-right mb-6">
+            <label for="p2NameInput" class="block text-sm font-extrabold text-slate-800 mb-2">
+              اسمك (اختياري):
+            </label>
+            <input
+              id="p2NameInput"
+              type="text"
+              maxlength="24"
+              placeholder="اكتب اسمك هنا عشان يظهر في النتيجة..."
+              onkeydown="if(event.key==='Enter') startPlayer2Quiz()"
+              class="w-full px-4 py-3.5 rounded-2xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition text-base font-bold"
+            />
+          </div>
+
+          <button
+            type="button"
+            onclick="startPlayer2Quiz()"
+            class="w-full py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-lg transition-all active:scale-[0.99]"
+          >
+            ابدأ التخمين الآن ←
+          </button>
+        </div>
+      `;
+    }
+
+    function renderResultsScreen() {
+      const res = calculateResults();
+      const radius = 54;
+      const circumference = 2 * Math.PI * radius;
+      const baseUrl = window.location.href.split('#')[0].split('?')[0];
+
+      const shareSummary =
+        `نتيجتي في تحدي (فاهمني ولا تخبّص؟) مع ${state.p1Name}:\n` +
+        `نسبة التوافق: ${res.percentage}% (${res.correctCount} من ${res.total})\n` +
+        `اللقب: ${res.rankTitle} ${res.rankEmoji}\n` +
+        `${res.memeBottomText}\n\n` +
+        `ردّ التحدي واصنع اختبارك من هنا:\n${baseUrl}`;
+
+      return `
+        <div class="animate-pop space-y-5">
+          <div class="bg-[#f8fafc] border border-[#e2e8f0] rounded-3xl p-6 sm:p-8 text-center shadow-2xs">
+            <div class="text-xs font-bold text-slate-500 mb-3">
+              تقييم <span class="text-slate-900 font-black">${escapeHtml(state.p2Name)}</span> في معرفة <span class="text-slate-900 font-black">${escapeHtml(state.p1Name)}</span>
+            </div>
+
+            <div class="relative inline-flex items-center justify-center my-2">
+              <svg class="w-36 h-36 -rotate-90" viewBox="0 0 128 128">
+                <circle cx="64" cy="64" r="${radius}" stroke="#e2e8f0" stroke-width="10" fill="#ffffff" />
+                <circle
+                  id="scoreRingCircle"
+                  cx="64"
+                  cy="64"
+                  r="${radius}"
+                  stroke="${res.strokeColor}"
+                  stroke-width="10"
+                  stroke-linecap="round"
+                  fill="transparent"
+                  stroke-dasharray="${circumference}"
+                  stroke-dashoffset="${circumference}"
+                  class="gauge-ring"
+                />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="scorePercentText" class="text-3xl sm:text-4xl font-black text-slate-900 leading-none">
+                  0%
+                </span>
+                <span class="text-[11px] font-extrabold text-slate-500 mt-1">
+                  ${res.correctCount} من ${res.total} صح
+                </span>
+              </div>
+            </div>
+
+            <div class="mt-3 mb-2.5">
+              <span class="inline-flex items-center gap-2 px-5 py-2 rounded-2xl ${res.pillClass} font-black text-base sm:text-lg shadow-2xs">
+                <span>${res.rankEmoji}</span>
+                <span>${res.rankTitle}</span>
+              </span>
+            </div>
+
+            <p class="text-slate-600 text-sm sm:text-base font-medium leading-relaxed max-w-md mx-auto mb-6">
+              "${res.comment}"
+            </p>
+
+            <div class="viral-meme-frame rounded-2xl overflow-hidden text-center mb-6">
+              <div class="bg-slate-900 text-white px-4 py-2 flex items-center justify-between text-xs font-extrabold">
+                <span>${res.memeBadge}</span>
+                <span class="text-[11px] text-slate-300">فاهمني ولا تخبّص؟</span>
+              </div>
+
+              <div class="p-4 sm:p-5 bg-white">
+                <p class="text-xs font-extrabold text-slate-500 mb-3">
+                  ${res.memeTopText}
+                </p>
+
+                ${res.memeSvgHtml}
+
+                <p class="text-base sm:text-lg font-black text-slate-900 mt-3.5 leading-snug">
+                  ${res.memeBottomText}
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onclick="copyTextFallback(${JSON.stringify(shareSummary)}, 'تم نسخ النتيجة! الصقها في الواتساب أو السناب')"
+                class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition active:scale-95 flex items-center justify-center gap-1.5"
+              >
+                <span>نسخ النتيجة للمشاركة</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="resetToHome()"
+                class="py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-100 border-2 border-slate-900 text-slate-900 font-black text-sm transition active:scale-95 flex items-center justify-center gap-1.5"
+              >
+                <span>ردّ التحدي وسوِ اختبارك عني</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-[#f8fafc] border border-[#e2e8f0] rounded-3xl p-5 sm:p-6 shadow-2xs">
+            <h3 class="text-base sm:text-lg font-black text-slate-900 mb-4">
+              كشف الإجابات (وين أصبت ووين خبّصت؟)
+            </h3>
+
+            <div class="space-y-3">
+              ${state.quizQuestions.map((q, idx) => {
+                const p1Choice = state.p1Answers[idx];
+                const p2Choice = state.p2Answers[idx];
+                const isCorrect = p1Choice === p2Choice;
+
+                return `
+                  <div class="p-4 rounded-2xl bg-white border ${isCorrect ? 'border-emerald-200' : 'border-rose-200'}">
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                      <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">
+                        ${idx + 1}. ${q.text}
+                      </p>
+                      <span class="shrink-0 text-xs font-black px-2.5 py-0.5 rounded-full ${
+                        isCorrect
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      }">
+                        ${isCorrect ? '✓ صح' : '✕ خطأ'}
+                      </span>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs">
+                      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800">
+                        <span class="font-black text-emerald-700">اختيار ${escapeHtml(state.p1Name)}:</span>
+                        ${q.options[p1Choice]}
+                      </div>
+                      ${!isCorrect ? `
+                        <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-slate-800">
+                          <span class="font-black text-rose-700">تخمين ${escapeHtml(state.p2Name)}:</span>
+                          ${q.options[p2Choice]}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function initApp() {
+      const hashStr = window.location.hash || '';
+      const hashMatch = hashStr.match(/(?:^|[#&])c=([^&]+)/);
+      const queryToken = new URLSearchParams(window.location.search).get('c');
+      const token = hashMatch ? decodeURIComponent(hashMatch[1]) : queryToken;
+
+      if (token) {
+        const decoded = decodeChallengeData(token);
+        if (decoded && decoded.n && Array.isArray(decoded.q) && Array.isArray(decoded.a)) {
+          const matchedQuestions = decoded.q
+            .map(id => QUESTION_BANK.find(item => item.id === id))
+            .filter(Boolean);
+
+          if (matchedQuestions.length > 0 && matchedQuestions.length === decoded.a.length) {
+            state.p1Name = decoded.n;
+            state.quizQuestions = matchedQuestions;
+            state.p1Answers = decoded.a;
+            state.screen = 'p2_intro';
+          }
+        }
+      }
+
+      render();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
