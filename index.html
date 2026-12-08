@@ -397,6 +397,9 @@
       requestAnimationFrame(updateCounter);
     }
 
+    // =========================================================================
+    // 5. ربط صور الميمات المرفوعة بصيغة meme:رقم-رقم.jpeg
+    // =========================================================================
     function getMemeImageHtml(percentage) {
       let prefix = '0';
       let maxOptions = 3;
@@ -524,7 +527,6 @@
     function render() {
       const container = document.getElementById('appContainer');
       const modeBadge = document.getElementById('modeBadge');
-      if (!container || !modeBadge) return;
 
       if (state.screen === 'welcome') {
         modeBadge.classList.add('hidden');
@@ -968,7 +970,7 @@
         .replace(/'/g, '&#039;');
     }
 
-    function initApp() {
+    window.onload = function () {
       const hashStr = window.location.hash || '';
       const hashMatch = hashStr.match(/(?:^|[#&])c=([^&]+)/);
       const queryToken = new URLSearchParams(window.location.search).get('c');
@@ -991,13 +993,7 @@
       }
 
       render();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initApp);
-    } else {
-      initApp();
-    }
+    };
   </script>
 </body>
 </html>
