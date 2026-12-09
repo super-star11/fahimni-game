@@ -422,8 +422,8 @@
       }
 
       const randomNum = Math.floor(Math.random() * maxOptions) + 1;
-      const baseName = `${prefix}-${randomNum}.jpeg`;
-      const primarySrc = `meme:${baseName}`;
+      const fileLeaf = `meme/${prefix}-${randomNum}.jpeg`;
+      const primarySrc = `meme/${fileLeaf}`;
 
       return `
         <div class="relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xs">
@@ -435,10 +435,10 @@
               const step = Number(this.dataset.fallbackStep || 0);
               if (step === 0) {
                 this.dataset.fallbackStep = '1';
-                this.src = '${baseName}';
+                this.src = '${fileLeaf}';
               } else if (step === 1) {
                 this.dataset.fallbackStep = '2';
-                this.src = 'meme/${baseName}';
+                this.src = 'meme:${prefix}-${randomNum}.jpeg';
               } else {
                 this.style.display = 'none';
                 this.nextElementSibling.classList.remove('hidden');
