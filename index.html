@@ -397,9 +397,6 @@
       requestAnimationFrame(updateCounter);
     }
 
-    // =========================================================================
-    // 5. ربط صور الميمات المرفوعة بصيغة meme:رقم-رقم.jpeg
-    // =========================================================================
     function getMemeImageHtml(percentage) {
       let prefix = '0';
       let maxOptions = 3;
@@ -425,15 +422,33 @@
       }
 
       const randomNum = Math.floor(Math.random() * maxOptions) + 1;
-      const fileName = `meme:${prefix}-${randomNum}.jpeg`;
+      const baseName = `${prefix}-${randomNum}.jpeg`;
+      const primarySrc = `meme:${baseName}`;
 
       return `
         <div class="relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xs">
           <img
-            src="${fileName}"
+            src="${primarySrc}"
             alt="ميم النتيجة"
+            data-fallback-step="0"
+            onerror="
+              const step = Number(this.dataset.fallbackStep || 0);
+              if (step === 0) {
+                this.dataset.fallbackStep = '1';
+                this.src = '${baseName}';
+              } else if (step === 1) {
+                this.dataset.fallbackStep = '2';
+                this.src = 'meme/${baseName}';
+              } else {
+                this.style.display = 'none';
+                this.nextElementSibling.classList.remove('hidden');
+              }
+            "
             class="w-full h-auto max-h-64 object-contain mx-auto block"
           />
+          <div class="hidden py-8 px-4 text-xs font-bold text-slate-500">
+            تعذّر تحميل صورة (${primarySrc}) — تأكدي من وجود الملف في المستودع بنفس الاسم والامتداد.
+          </div>
         </div>
       `;
     }
@@ -527,6 +542,7 @@
     function render() {
       const container = document.getElementById('appContainer');
       const modeBadge = document.getElementById('modeBadge');
+      if (!container || !modeBadge) return;
 
       if (state.screen === 'welcome') {
         modeBadge.classList.add('hidden');
@@ -970,7 +986,7 @@
         .replace(/'/g, '&#039;');
     }
 
-    window.onload = function () {
+    function initApp() {
       const hashStr = window.location.hash || '';
       const hashMatch = hashStr.match(/(?:^|[#&])c=([^&]+)/);
       const queryToken = new URLSearchParams(window.location.search).get('c');
@@ -993,7 +1009,13 @@
       }
 
       render();
-    };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
